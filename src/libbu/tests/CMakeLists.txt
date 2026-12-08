@@ -401,7 +401,7 @@ brlcad_add_test(NAME bu_parallel_test COMMAND bu_test test_parallel)
 #
 #  ************ test_vls_vprintf.c tests *************
 #
-foreach(num RANGE 1 67)
+foreach(num RANGE 1 76)
   brlcad_add_test(NAME "bu_vls_vprintf_${num}" COMMAND bu_test test_vls_vprintf "${num}")
 endforeach()
 

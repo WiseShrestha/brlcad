@@ -111,6 +111,52 @@ vls_vs_string(const char *correct, const char *fmt, ...)
 }
 
 
+/* Test %V against a pre-defined string.  The format string takes an
+ * optional star argument or two, then the "hello world" bu_vls.
+ */
+static int
+vls_V_vs_string(const char *correct, const char *fmt, ...)
+{
+    int status = BRLCAD_OK;
+    int nstars = 0;
+    int args[2] = {0, 0};
+    const char *cp;
+    struct bu_vls in = BU_VLS_INIT_ZERO;
+    struct bu_vls vls = BU_VLS_INIT_ZERO;
+    char output[80] = {0};
+    va_list ap;
+
+    va_start(ap, fmt);
+    for (cp = fmt; *cp && nstars < 2; cp++) {
+	if (*cp == '*')
+	    args[nstars++] = va_arg(ap, int);
+    }
+    va_end(ap);
+
+    bu_vls_strcpy(&in, "hello world");
+    if (nstars == 2)
+	bu_vls_sprintf(&vls, fmt, args[0], args[1], &in);
+    else if (nstars == 1)
+	bu_vls_sprintf(&vls, fmt, args[0], &in);
+    else
+	bu_vls_sprintf(&vls, fmt, &in);
+
+    snprintf(output, sizeof(output), "%-24s -> '%s'", fmt, bu_vls_addr(&vls));
+    if (BU_STR_EQUAL(correct, bu_vls_addr(&vls))
+	&& strlen(correct) == bu_vls_strlen(&vls)) {
+	printf("%-*s[PASS]\n", 60, output);
+    } else {
+	printf("%-*s[FAIL]  (should be: '%s')\n", 60, output, correct);
+	status = BRLCAD_ERROR;
+    }
+
+    bu_vls_free(&in);
+    bu_vls_free(&vls);
+
+    return status;
+}
+
+
 static int
 check_format_chars(void)
 {
@@ -348,6 +394,26 @@ main(int argc, char *argv[])
 	    return vls_vs_sys("%010d", 1);
 	case 67:
 	    return vls_vs_sys("%.030s", "1234567890123456789012345678901234567890");
+
+	    /* %V (bu_vls) takes width and precision like %s */
+	case 68:
+	    return vls_V_vs_string("     hello world", "%16V");
+	case 69:
+	    return vls_V_vs_string("hello world     ", "%-16V");
+	case 70:
+	    return vls_V_vs_string("hello world", "%5V");
+	case 71:
+	    return vls_V_vs_string("hello", "%.5V");
+	case 72:
+	    return vls_V_vs_string("           hello", "%16.5V");
+	case 73:
+	    return vls_V_vs_string("hello           ", "%-16.5V");
+	case 74:
+	    return vls_V_vs_string("hello world", "%*V", 5);
+	case 75:
+	    return vls_V_vs_string("hello", "%.*V", 5);
+	case 76:
+	    return vls_V_vs_string("           hello", "%*.*V", 16, 5);
 
 	    /* this test needs a relook
 	       return vls_vs_sys("%H", 123);
