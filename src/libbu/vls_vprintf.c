@@ -532,6 +532,7 @@ bu_vls_vprintf(struct bu_vls *vls, const char *fmt, va_list ap)
 	   list, and print it correctly */
 	switch (c) {
 	    case 's':
+	    case 'V': /* bu_vls extension, formatted like %s */
 		{
 		    /* variables used to determine final effects of
 		       field length and precision (different for
@@ -539,8 +540,18 @@ bu_vls_vprintf(struct bu_vls *vls, const char *fmt, va_list ap)
 		    ssize_t minfldwid = -1;
 		    ssize_t maxstrlen = -1;
 
-		    char *str = va_arg(ap, char *);
+		    const char *str = NULL;
 		    const char *fp = fbufp;
+
+		    if (c == 's') {
+			str = va_arg(ap, const char *);
+		    } else {
+			struct bu_vls *vp = va_arg(ap, struct bu_vls *);
+			if (vp) {
+			    BU_CK_VLS(vp);
+			    str = bu_vls_cstr(vp);
+			}
+		    }
 
 		    f.left_justify = 0;
 		    f.have_dot = 0;
@@ -645,41 +656,6 @@ bu_vls_vprintf(struct bu_vls *vls, const char *fmt, va_list ap)
 			} else {
 			    bu_vls_strcat(vls, "(null)");
 			}
-		    }
-		}
-		break;
-	    case 'V':
-		{
-		    struct bu_vls *vp;
-
-		    vp = va_arg(ap, struct bu_vls *);
-		    if (vp) {
-			BU_CK_VLS(vp);
-			if (f.flags & FIELDLEN) {
-			    size_t stringlen = bu_vls_strlen(vp);
-
-			    if (stringlen >= (size_t)f.fieldlen)
-				bu_vls_strncat(vls, bu_vls_addr(vp), (size_t)f.fieldlen);
-			    else {
-				struct bu_vls padded = BU_VLS_INIT_ZERO;
-				size_t i;
-
-				if (f.left_justify)
-				    bu_vls_vlscat(&padded, vp);
-				for (i = 0; i < (size_t)f.fieldlen - stringlen; ++i)
-				    bu_vls_putc(&padded, ' ');
-				if (!f.left_justify)
-				    bu_vls_vlscat(&padded, vp);
-				bu_vls_vlscat(vls, &padded);
-			    }
-			} else {
-			    bu_vls_vlscat(vls, vp);
-			}
-		    } else {
-			if (f.flags & FIELDLEN)
-			    bu_vls_strncat(vls, "(null)", (size_t)f.fieldlen);
-			else
-			    bu_vls_strcat(vls, "(null)");
 		    }
 		}
 		break;
